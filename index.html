@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Счётчик долга</title>
+  <style>
+    :root{
+      --fg: rgba(255,255,255,.92);
+      --fg2: rgba(255,255,255,.7);
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--fg);
+      overflow: hidden;
+    }
+
+    /* Плавный перелив (анимированный градиент) */
+    body{
+      background: linear-gradient(120deg, #7c3aed, #06b6d4, #22c55e, #f97316);
+      background-size: 300% 300%;
+      animation: flow 14s ease-in-out infinite;
+    }
+    @keyframes flow{
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .wrap{
+      height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .card{
+      width: min(1100px, 92vw);
+      padding: clamp(18px, 4vw, 44px);
+      border-radius: 28px;
+      background: rgba(0,0,0,.18);
+      box-shadow: 0 20px 60px rgba(0,0,0,.25);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,.14);
+    }
+
+    .title{
+      font-size: clamp(16px, 2.2vw, 22px);
+      letter-spacing: .02em;
+      color: var(--fg2);
+      margin: 0 0 10px;
+    }
+
+    .amount{
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      line-height: 1.05;
+      margin: 0;
+      font-size: clamp(48px, 8vw, 120px);
+      text-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+
+    .meta{
+      margin-top: 14px;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      color: var(--fg2);
+      font-size: clamp(13px, 1.7vw, 16px);
+    }
+
+    .pill{
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.12);
+    }
+
+    .small{
+      margin-top: 14px;
+      color: rgba(255,255,255,.55);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <p class="title">Счётчик долга</p>
+      <h1 class="amount" id="amount">—</h1>
+
+      <div class="meta">
+        <div class="pill" id="days">Дней прошло: —</div>
+        <div class="pill" id="start">Старт: —</div>
+        <div class="pill" id="next">До следующего +100: —</div>
+      </div>
+
+      <div class="small">
+        Рост: <b>+100 ₽</b> за каждые полные <b>24 часа</b> от момента старта.
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ====== НАСТРОЙКИ ======
+  const START_RUB = 1000;          // стартовая сумма, ₽
+  const KOP_PER_DAY = 10000;       // 100 ₽ = 10 000 копеек
+  const SEC_PER_DAY = 86400;
+  const SEC_PER_KOP = SEC_PER_DAY / KOP_PER_DAY; // 8.64 секунды
+
+  // 02.01.2026 00:01 (локальное время)
+  const START_DATE = new Date(2026, 0, 2, 0, 1, 0);
+
+  const amountEl = document.getElementById('amount');
+  const daysEl = document.getElementById('days');
+  const startEl = document.getElementById('start');
+  const nextEl = document.getElementById('next');
+
+  function formatRUB(value) {
+    return value.toLocaleString('ru-RU', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }) + ' ₽';
+  }
+
+  function formatDate(d) {
+    const p = n => String(n).padStart(2, '0');
+    return `${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  function formatCountdown(sec){
+    if (sec < 0) sec = 0;
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}м ${s}с`;
+  }
+
+  function update() {
+    const now = new Date();
+    const diffSec = Math.max(0, (now - START_DATE) / 1000);
+
+    // сколько копеек прибавилось
+    const addedKop = Math.floor(diffSec / SEC_PER_KOP);
+
+    // итоговая сумма
+    const totalRub = START_RUB + addedKop / 100;
+
+    // инфо
+    const daysPassed = Math.floor(diffSec / SEC_PER_DAY);
+    const nextIn = SEC_PER_KOP - (diffSec % SEC_PER_KOP);
+
+    amountEl.textContent = formatRUB(totalRub);
+    daysEl.textContent = `Прошло дней: ${daysPassed}`;
+    startEl.textContent = `Старт: ${formatDate(START_DATE)}`;
+    nextEl.textContent = `До +1 копейки: ${formatCountdown(nextIn)}`;
+  }
+
+  update();
+  setInterval(update, 200); // обновляем 5 раз в секунду
+</script>
+</body>
+</html>
